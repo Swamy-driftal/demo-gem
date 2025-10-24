@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log Analysis Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.9em;
+            letter-spacing: 0.5px;
+        }
+
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .level {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.8em;
+            text-transform: uppercase;
+        }
+
+        .level.INFO {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .level.ERROR {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .level.WARN {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .level.DEBUG {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .suggestion-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .suggestion-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .popup-overlay.show {
+            display: flex;
+        }
+
+        .popup {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 900px;
+            width: 95%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e1e5e9;
+        }
+
+        .popup-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .close-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .error-message {
+            background: #f8f9fa;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .chat-container {
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #e1e5e9;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .message.user {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            margin-left: 20px;
+        }
+
+        .message.ai {
+            background: #e9ecef;
+            color: #333;
+            margin-right: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .message.ai h3, .message.ai h4 {
+            color: #495057;
+            margin: 10px 0 5px 0;
+            font-weight: 600;
+        }
+
+        .message.ai ul, .message.ai ol {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .message.ai li {
+            margin: 5px 0;
+        }
+
+        .message.ai strong {
+            color: #495057;
+            font-weight: 600;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            font-style: italic;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .timestamp {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        .service {
+            font-weight: 600;
+            color: #495057;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Log Analysis Dashboard</h1>
+        
+        <div class="table-container">
+            <table id="logsTable">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Level</th>
+                        <th>Service</th>
+                        <th>Message</th>
+                        <th>AI Suggestion</th>
+                    </tr>
+                </thead>
+                <tbody id="logsTableBody">
+                    <!-- Data will be populated by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Popup Modal -->
+    <div class="popup-overlay" id="popupOverlay">
+        <div class="popup">
+            <div class="popup-header">
+                <h3 class="popup-title">🤖 AI Error Analysis</h3>
+                <button class="close-btn" onclick="closePopup()">&times;</button>
+            </div>
+            
+            <div class="error-message" id="errorMessage">
+                <!-- Error message will be populated here -->
+            </div>
+            
+            <div class="chat-container" id="chatContainer">
+                <!-- Chat messages will be populated here -->
+            </div>
+            
+            <div class="loading" id="loading">
+                AI is analyzing...
+            </div>
+            
+            <div class="input-group">
+                <input type="text" id="chatInput" placeholder="Ask about this error..." />
+                <button class="send-btn" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Log data
+        const logData = [
+            {
+                "timestamp": "2025-10-24T09:00:12Z",
+                "level": "INFO",
+                "service": "UserService",
+                "message": "User login successful for userId=U1023"
+            },
+            {
+                "timestamp": "2025-10-24T09:01:45Z",
+                "level": "ERROR",
+                "service": "OrderService",
+                "message": "Failed to create order: Database connection timeout"
+            },
+            {
+                "timestamp": "2025-10-24T09:03:10Z",
+                "level": "WARN",
+                "service": "AuthService",
+                "message": "Invalid token detected for sessionId=S5598"
+            },
+            {
+                "timestamp": "2025-10-24T09:05:37Z",
+                "level": "INFO",
+                "service": "PaymentService",
+                "message": "Payment processed successfully for orderId=ORD8923"
+            },
+            {
+                "timestamp": "2025-10-24T09:07:25Z",
+                "level": "ERROR",
+                "service": "NotificationService",
+                "message": "Email sending failed: SMTP server unreachable"
+            },
+            {
+                "timestamp": "2025-10-24T09:08:44Z",
+                "level": "INFO",
+                "service": "InventoryService",
+                "message": "Stock updated for productId=P1109"
+            },
+            {
+                "timestamp": "2025-10-24T09:09:58Z",
+                "level": "DEBUG",
+                "service": "OrderService",
+                "message": "Order validation passed for orderId=ORD9001"
+            },
+            {
+                "timestamp": "2025-10-24T09:10:30Z",
+                "level": "ERROR",
+                "service": "UserService",
+                "message": "User profile update failed: Missing mandatory field 'email'"
+            },
+            {
+                "timestamp": "2025-10-24T09:12:11Z",
+                "level": "INFO",
+                "service": "SchedulerService",
+                "message": "Daily sync job executed successfully"
+            },
+            {
+                "timestamp": "2025-10-24T09:13:20Z",
+                "level": "WARN",
+                "service": "PaymentService",
+                "message": "Payment gateway response delay exceeded threshold (3.2s)"
+            }
+        ];
+
+        // Generate AI suggestions based on log level and message
+        function generateSuggestion(log) {
+            if (log.level === 'ERROR') {
+                if (log.message.includes('Database connection timeout')) {
+                    return 'Check database connectivity and connection pool settings';
+                } else if (log.message.includes('SMTP server unreachable')) {
+                    return 'Verify SMTP server configuration and network connectivity';
+                } else if (log.message.includes('Missing mandatory field')) {
+                    return 'Review form validation and ensure all required fields are captured';
+                }
+                return 'Investigate error details and check system health';
+            } else if (log.level === 'WARN') {
+                if (log.message.includes('Invalid token')) {
+                    return 'Check token validation logic and session management';
+                } else if (log.message.includes('response delay exceeded')) {
+                    return 'Monitor payment gateway performance and consider timeout adjustments';
+                }
+                return 'Review warning conditions and optimize system performance';
+            } else if (log.level === 'INFO') {
+                return 'Monitor system health and performance metrics';
+            } else if (log.level === 'DEBUG') {
+                return 'Debug information - check system flow and validation logic';
+            }
+            return 'Review log details for system optimization';
+        }
+
+        // Populate table with log data
+        function populateTable() {
+            const tbody = document.getElementById('logsTableBody');
+            tbody.innerHTML = '';
+
+            logData.forEach((log, index) => {
+                const row = document.createElement('tr');
+                const suggestion = generateSuggestion(log);
+                
+                row.innerHTML = `
+                    <td class="timestamp">${new Date(log.timestamp).toLocaleString()}</td>
+                    <td><span class="level ${log.level}">${log.level}</span></td>
+                    <td class="service">${log.service}</td>
+                    <td>${log.message}</td>
+                    <td>
+                        <button class="suggestion-btn" onclick="openPopup(${index})">
+                            💡 Get Suggestion
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Open popup with error analysis
+        function openPopup(logIndex) {
+            const log = logData[logIndex];
+            const popup = document.getElementById('popupOverlay');
+            const errorMessage = document.getElementById('errorMessage');
+            const chatContainer = document.getElementById('chatContainer');
+            
+            // Set error message
+            errorMessage.innerHTML = `
+                <strong>Error Details:</strong><br>
+                <strong>Service:</strong> ${log.service}<br>
+                <strong>Level:</strong> ${log.level}<br>
+                <strong>Message:</strong> ${log.message}<br>
+                <strong>Timestamp:</strong> ${new Date(log.timestamp).toLocaleString()}
+            `;
+            
+            // Clear chat container
+            chatContainer.innerHTML = '';
+            
+            // Show popup
+            popup.classList.add('show');
+            
+            // Auto-send initial analysis
+            setTimeout(() => {
+                sendInitialAnalysis(log);
+            }, 500);
+        }
+
+        // Close popup
+        function closePopup() {
+            document.getElementById('popupOverlay').classList.remove('show');
+        }
+
+        // Send initial AI analysis
+        async function sendInitialAnalysis(log) {
+            const chatContainer = document.getElementById('chatContainer');
+            const loading = document.getElementById('loading');
+            
+            // Show loading
+            loading.classList.add('show');
+            
+            // Add user message
+            addMessage('user', `Analyze this ${log.level} log: ${log.message}`);
+            
+            try {
+                // Send to Gemini API with better formatting request
+                const response = await fetch('/api/gemini', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        prompt: `Analyze this ${log.level} log entry and provide a clear, readable troubleshooting guide. 
+
+Log Details:
+- Service: ${log.service}
+- Level: ${log.level}
+- Message: ${log.message}
+
+Please format your response with:
+- Clear headings using ## and ###
+- Bullet points using - 
+- Bold text using **text**
+- Simple, non-technical language
+- Practical, actionable steps
+- Keep it concise and easy to read
+
+Focus on what this log means and what actions to take if there are issues.`
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    addMessage('ai', data.response);
+                } else {
+                    addMessage('ai', 'Sorry, I could not analyze this log entry at the moment.');
+                }
+            } catch (error) {
+                addMessage('ai', 'Sorry, there was an error connecting to the AI service.');
+            } finally {
+                loading.classList.remove('show');
+            }
+        }
+
+        // Send user message
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message
+            addMessage('user', message);
+            input.value = '';
+            
+            // Show loading
+            const loading = document.getElementById('loading');
+            loading.classList.add('show');
+            
+            try {
+                // Send to Gemini API
+                const response = await fetch('/api/gemini', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ prompt: message })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    addMessage('ai', data.response);
+                } else {
+                    addMessage('ai', 'Sorry, I could not process your request at the moment.');
+                }
+            } catch (error) {
+                addMessage('ai', 'Sorry, there was an error connecting to the AI service.');
+            } finally {
+                loading.classList.remove('show');
+            }
+        }
+
+        // Add message to chat
+        function addMessage(type, content) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            if (type === 'ai') {
+                // Format AI responses with better readability
+                const formattedContent = content
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold text
+                    .replace(/\*(.*?)\*/g, '<em>$1</em>') // Italic text
+                    .replace(/^### (.*$)/gim, '<h3>$1</h3>') // Headers
+                    .replace(/^## (.*$)/gim, '<h4>$1</h4>') // Sub-headers
+                    .replace(/^\- (.*$)/gim, '<li>$1</li>') // Bullet points
+                    .replace(/^\d+\. (.*$)/gim, '<li>$1</li>') // Numbered lists
+                    .replace(/\n/g, '<br>'); // Line breaks
+                
+                messageDiv.innerHTML = formattedContent;
+            } else {
+                messageDiv.textContent = content;
+            }
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Handle Enter key in input
+        document.getElementById('chatInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Close popup when clicking outside
+        document.getElementById('popupOverlay').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closePopup();
+            }
+        });
+
+        // Initialize table when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            populateTable();
+        });
+    </script>
+</body>
+</html>
